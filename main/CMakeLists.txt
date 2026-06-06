@@ -1,0 +1,17 @@
+idf_component_register(
+    SRCS
+        "main.c"
+        "current_sensor.c"
+        "pt1000_max31865.c"
+        "inmp441_fft.c"
+        "tcrt5000_sensor.c"
+        "ds18b20_sensor.c"
+        "sht30_sensor.c"
+        "adc_shared.c"
+        "voltage_sensor.c"
+        "nrf24_receiver.c"
+        "inverter_loss.c"
+        "inverter_thermal_model.c"
+    INCLUDE_DIRS
+        "."
+)
