@@ -81,12 +81,12 @@ esp_err_t pt1000_max31865_init(const pt1000_max31865_config_t *config)
     };
 
     ESP_RETURN_ON_ERROR(
-        spi_bus_initialize(SPI2_HOST, &buscfg, SPI_DMA_CH_AUTO),
+        spi_bus_initialize(SPI3_HOST, &buscfg, SPI_DMA_CH_AUTO),
         TAG,
         "failed to initialize SPI bus"
     );
     ESP_RETURN_ON_ERROR(
-        spi_bus_add_device(SPI2_HOST, &devcfg, &s_pt1000_spi),
+        spi_bus_add_device(SPI3_HOST, &devcfg, &s_pt1000_spi),
         TAG,
         "failed to add MAX31865 device"
     );

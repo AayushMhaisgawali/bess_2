@@ -102,14 +102,23 @@ static void print_charger_nrf_data(const nrf24_receiver_snapshot_t *snapshot)
     printf("\n================ CHARGER NRF24 DATA ================\n");
 
     if (!snapshot->has_data) {
-        printf("%-22s: waiting for charger sender data\n", "Status");
+        printf("%-22s: waiting/offline\n", "Status");
         printf("%-22s: %lu\n", "Packet Count", (unsigned long)snapshot->packet_count);
-        printf("%-22s: %lu ms\n", "Last Age", (unsigned long)snapshot->age_ms);
+        printf("%-22s: %lu\n", "All RF Packets", (unsigned long)snapshot->total_rx_packets);
+        printf("%-22s: 0x%02X\n", "Last RF Type", snapshot->last_packet_type);
+        printf("%-22s: %lu\n", "Unknown RF Packets", (unsigned long)snapshot->unknown_packet_count);
+        printf("%-22s: 0x%02X\n", "Radio STATUS", snapshot->radio_status);
+        if (snapshot->packet_count > 0) {
+            printf("%-22s: %lu ms\n", "Last Age", (unsigned long)snapshot->age_ms);
+        } else {
+            printf("%-22s: never\n", "Last Packet");
+        }
         return;
     }
 
     printf("%-22s: receiving\n", "Status");
     printf("%-22s: %lu\n", "Packet Count", (unsigned long)snapshot->packet_count);
+    printf("%-22s: %lu\n", "All RF Packets", (unsigned long)snapshot->total_rx_packets);
     printf("%-22s: %u\n", "Expected Set", snapshot->expected_packets);
     printf("%-22s: %lu ms\n", "Last Age", (unsigned long)snapshot->age_ms);
 
@@ -132,13 +141,17 @@ static void print_solar_nrf_data(const nrf24_receiver_snapshot_t *snapshot)
     if (snapshot->has_solar_environment) {
         printf("%-22s: %s\n", "Solar Environment", snapshot->solar_environment.text);
     } else {
-        printf("%-22s: waiting\n", "Solar Environment");
+        printf("%-22s: waiting/offline\n", "Solar Environment");
     }
 
     if (!snapshot->has_solar_pv) {
-        printf("%-22s: waiting for solar sender data\n", "Solar PV Status");
+        printf("%-22s: waiting/offline\n", "Solar PV Status");
         printf("%-22s: %lu\n", "Solar Packets", (unsigned long)snapshot->solar_packet_count);
-        printf("%-22s: %lu ms\n", "Solar Last Age", (unsigned long)snapshot->solar_age_ms);
+        if (snapshot->solar_packet_count > 0) {
+            printf("%-22s: %lu ms\n", "Solar Last Age", (unsigned long)snapshot->solar_age_ms);
+        } else {
+            printf("%-22s: never\n", "Solar Last Packet");
+        }
         return;
     }
 
@@ -176,7 +189,7 @@ void app_main(void)
     printf(" BESS LOCAL SENSORS + CHARGER/SOLAR NRF RX\n");
     printf("========================================\n");
     printf("NRF24 RX: CE GPIO45, CSN GPIO48, SCK GPIO39, MOSI GPIO40, MISO GPIO41\n");
-    printf("NRF24: CH=76, ACK+retry, RF=0x26, SPI=1MHz, dynamic payload enabled\n");
+    printf("NRF24: CH=76, 250kbps, reduced PA, shared address, no ACK, fixed 32-byte payload, SPI=500kHz\n");
     printf("Keep current sensor at NO LOAD during startup zero calibration.\n\n");
 
     esp_err_t current_ret = current_sensor_init();
@@ -212,7 +225,7 @@ void app_main(void)
     print_init_status("BESS Voltage", voltage_ret);
 
     esp_err_t nrf_ret = nrf24_receiver_init();
-    print_init_status("Charger NRF24 RX", nrf_ret);
+    print_init_status("NRF24 Charger/Solar RX", nrf_ret);
 
     inverter_thermal_model_init();
 
@@ -334,13 +347,19 @@ void app_main(void)
 
         // 1. One synchronized snapshot captures all packet data at this instant
         nrf24_receiver_snapshot_t master_snapshot;
-        esp_err_t nrf_snap_ret = nrf24_receiver_get_snapshot(&master_snapshot);
+        esp_err_t nrf_snap_ret = ESP_ERR_INVALID_STATE;
+
+        if (nrf_ret == ESP_OK) {
+            nrf_snap_ret = nrf24_receiver_get_snapshot(&master_snapshot);
+        }
 
         if (nrf_snap_ret == ESP_OK) {
             print_charger_nrf_data(&master_snapshot);
             print_solar_nrf_data(&master_snapshot);
         } else {
-            printf("\n[ERROR] NRF24 Master Snapshot failed: %s\n", esp_err_to_name(nrf_snap_ret));
+            printf("\n[ERROR] NRF24 RX unavailable: init=%s snapshot=%s\n",
+                   esp_err_to_name(nrf_ret),
+                   esp_err_to_name(nrf_snap_ret));
             memset(&master_snapshot, 0, sizeof(master_snapshot));
         }
 
