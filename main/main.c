@@ -26,41 +26,23 @@
 #define SHT30_SDA_GPIO 8
 #define SHT30_SCL_GPIO 9
 
-static nrf24_receiver_snapshot_t s_charger_snapshot;
-static nrf24_receiver_snapshot_t s_solar_snapshot;
-static nrf24_receiver_snapshot_t s_inverter_snapshot;
-
 static const char *charger_label_for_sequence(uint8_t sequence)
 {
     switch (sequence) {
-    case 1:
-        return "pt1000_temp";
-    case 2:
-        return "sht30_temp";
-    case 3:
-        return "sht30_humidity";
-    case 4:
-        return "mic_hz";
-    case 5:
-        return "current";
-    case 6:
-        return "current_raw";
-    case 7:
-        return "power_est";
-    case 8:
-        return "current_adc";
-    case 9:
-        return "current_bias";
-    case 10:
-        return "current_adc_rms";
-    case 11:
-        return "current_signal_rms";
-    case 12:
-        return "p_loss";
-    case 13:
-        return "pred_temp";
-    default:
-        return "unknown";
+    case 1:  return "pt1000_temp";
+    case 2:  return "sht30_temp";
+    case 3:  return "sht30_humidity";
+    case 4:  return "mic_hz";
+    case 5:  return "current";
+    case 6:  return "current_raw";
+    case 7:  return "power_est";
+    case 8:  return "current_adc";
+    case 9:  return "current_bias";
+    case 10: return "current_adc_rms";
+    case 11: return "current_signal_rms";
+    case 12: return "p_loss";
+    case 13: return "pred_temp";
+    default: return "unknown";
     }
 }
 
@@ -70,35 +52,23 @@ static const char *value_text(const char *packet_text)
     return separator != NULL ? separator + 1 : packet_text;
 }
 
+// Reverted to your safe switch-case to prevent buffer overflow issues
 static const char *solar_label_for_sequence(uint8_t sequence)
 {
     switch (sequence) {
-    case 1:
-        return "solar_pv1";
-    case 2:
-        return "solar_pv2";
-    case 3:
-        return "solar_pv3";
-    case 4:
-        return "solar_pv4";
-    case 5:
-        return "solar_pv5";
-    case 6:
-        return "solar_pv6";
-    case 7:
-        return "solar_pv7";
-    case 8:
-        return "solar_pv8";
-    case 9:
-        return "solar_pv9";
-    case 10:
-        return "solar_pv10";
-    case 11:
-        return "solar_pv11";
-    case 12:
-        return "solar_pv12";
-    default:
-        return "solar_unknown";
+    case 1:  return "solar_pv1";
+    case 2:  return "solar_pv2";
+    case 3:  return "solar_pv3";
+    case 4:  return "solar_pv4";
+    case 5:  return "solar_pv5";
+    case 6:  return "solar_pv6";
+    case 7:  return "solar_pv7";
+    case 8:  return "solar_pv8";
+    case 9:  return "solar_pv9";
+    case 10: return "solar_pv10";
+    case 11: return "solar_pv11";
+    case 12: return "solar_pv12";
+    default: return "solar_unknown";
     }
 }
 
@@ -126,85 +96,73 @@ static void print_init_status(const char *name, esp_err_t ret)
     }
 }
 
-static void print_charger_nrf_data(void)
+// Accepts the master snapshot so data doesn't tear
+static void print_charger_nrf_data(const nrf24_receiver_snapshot_t *snapshot)
 {
-    esp_err_t ret = nrf24_receiver_get_snapshot(&s_charger_snapshot);
-
     printf("\n================ CHARGER NRF24 DATA ================\n");
 
-    if (ret != ESP_OK) {
-        printf("%-22s: snapshot failed (%s)\n", "NRF24", esp_err_to_name(ret));
-        return;
-    }
-
-    if (!s_charger_snapshot.has_data) {
+    if (!snapshot->has_data) {
         printf("%-22s: waiting for charger sender data\n", "Status");
-        printf("%-22s: %lu\n", "Packet Count", (unsigned long)s_charger_snapshot.packet_count);
-        printf("%-22s: %lu ms\n", "Last Age", (unsigned long)s_charger_snapshot.age_ms);
+        printf("%-22s: %lu\n", "Packet Count", (unsigned long)snapshot->packet_count);
+        printf("%-22s: %lu ms\n", "Last Age", (unsigned long)snapshot->age_ms);
         return;
     }
 
     printf("%-22s: receiving\n", "Status");
-    printf("%-22s: %lu\n", "Packet Count", (unsigned long)s_charger_snapshot.packet_count);
-    printf("%-22s: %u\n", "Expected Set", s_charger_snapshot.expected_packets);
-    printf("%-22s: %lu ms\n", "Last Age", (unsigned long)s_charger_snapshot.age_ms);
+    printf("%-22s: %lu\n", "Packet Count", (unsigned long)snapshot->packet_count);
+    printf("%-22s: %u\n", "Expected Set", snapshot->expected_packets);
+    printf("%-22s: %lu ms\n", "Last Age", (unsigned long)snapshot->age_ms);
 
     for (int i = 0; i < NRF24_TOTAL_CHARGER_PACKETS; i++) {
-        if (s_charger_snapshot.entries[i].present) {
+        if (snapshot->entries[i].present) {
             printf("%-22s: %s\n",
-                   charger_label_for_sequence(s_charger_snapshot.entries[i].sequence),
-                   value_text(s_charger_snapshot.entries[i].text));
+                   charger_label_for_sequence(snapshot->entries[i].sequence),
+                   value_text(snapshot->entries[i].text));
         } else {
             printf("%-22s: --\n", charger_label_for_sequence((uint8_t)(i + 1)));
         }
     }
 }
 
-static void print_solar_nrf_data(void)
+// Accepts the master snapshot so data doesn't tear
+static void print_solar_nrf_data(const nrf24_receiver_snapshot_t *snapshot)
 {
-    esp_err_t ret = nrf24_receiver_get_snapshot(&s_solar_snapshot);
-
     printf("\n================ SOLAR PV NRF24 DATA ================\n");
 
-    if (ret != ESP_OK) {
-        printf("%-22s: snapshot failed (%s)\n", "Solar NRF24", esp_err_to_name(ret));
-        return;
-    }
-
-    if (s_solar_snapshot.has_solar_environment) {
-        printf("%-22s: %s\n", "Solar Environment", s_solar_snapshot.solar_environment.text);
+    if (snapshot->has_solar_environment) {
+        printf("%-22s: %s\n", "Solar Environment", snapshot->solar_environment.text);
     } else {
         printf("%-22s: waiting\n", "Solar Environment");
     }
 
-    if (!s_solar_snapshot.has_solar_pv) {
+    if (!snapshot->has_solar_pv) {
         printf("%-22s: waiting for solar sender data\n", "Solar PV Status");
-        printf("%-22s: %lu\n", "Solar Packets", (unsigned long)s_solar_snapshot.solar_packet_count);
-        printf("%-22s: %lu ms\n", "Solar Last Age", (unsigned long)s_solar_snapshot.solar_age_ms);
+        printf("%-22s: %lu\n", "Solar Packets", (unsigned long)snapshot->solar_packet_count);
+        printf("%-22s: %lu ms\n", "Solar Last Age", (unsigned long)snapshot->solar_age_ms);
         return;
     }
 
     printf("%-22s: receiving\n", "Solar PV Status");
-    printf("%-22s: %lu\n", "Solar Packets", (unsigned long)s_solar_snapshot.solar_packet_count);
-    printf("%-22s: %u\n", "Solar Expected Set", s_solar_snapshot.solar_expected_packets);
-    printf("%-22s: %lu ms\n", "Solar Last Age", (unsigned long)s_solar_snapshot.solar_age_ms);
-    printf("%-22s: %.2f C\n", "Solar Ambient Temp", s_solar_snapshot.solar_ambient_temp_c);
-    printf("%-22s: %.2f %%\n", "Solar Humidity", s_solar_snapshot.solar_humidity_percent);
-    printf("%-22s: %.2f W/m2\n", "Solar Irradiance", s_solar_snapshot.solar_irradiance_wm2);
-    printf("%-22s: %.2f W\n", "Solar P_out", s_solar_snapshot.solar_p_out_w);
+    printf("%-22s: %lu\n", "Solar Packets", (unsigned long)snapshot->solar_packet_count);
+    printf("%-22s: %u\n", "Solar Expected Set", snapshot->solar_expected_packets);
+    printf("%-22s: %lu ms\n", "Solar Last Age", (unsigned long)snapshot->solar_age_ms);
+    printf("%-22s: %.2f C\n", "Solar Ambient Temp", snapshot->solar_ambient_temp_c);
+    printf("%-22s: %.2f %%\n", "Solar Humidity", snapshot->solar_humidity_percent);
+    printf("%-22s: %.2f W/m2\n", "Solar Irradiance", snapshot->solar_irradiance_wm2);
+    printf("%-22s: %.2f W\n", "Solar P_out", snapshot->solar_p_out_w);
 
     for (int i = 0; i < NRF24_TOTAL_SOLAR_PACKETS; i++) {
-        if (s_solar_snapshot.solar_entries[i].present) {
-            if (s_solar_snapshot.solar_panel_fault[i]) {
-                printf("%-22s: FAULT\n", solar_label_for_sequence(s_solar_snapshot.solar_entries[i].sequence));
+        if (snapshot->solar_entries[i].present) {
+            if (snapshot->solar_panel_fault[i]) {
+                printf("%-22s: FAULT\n", solar_label_for_sequence(snapshot->solar_entries[i].sequence));
             } else {
                 printf("%-22s: T=%.2fC Pred=%.2fC dT=%.2fC Dust=%.2f%% P=%.1fW\n",
-                       solar_label_for_sequence(s_solar_snapshot.solar_entries[i].sequence),
-                       s_solar_snapshot.solar_measured_temp_c[i],
-                       s_solar_snapshot.solar_predicted_temp_c[i],
-                       s_solar_snapshot.solar_delta_temp_c[i],
-                       s_solar_snapshot.solar_dust_index_percent[i],
-                       s_solar_snapshot.solar_panel_power_w[i]);
+                       solar_label_for_sequence(snapshot->solar_entries[i].sequence),
+                       snapshot->solar_measured_temp_c[i],
+                       snapshot->solar_predicted_temp_c[i],
+                       snapshot->solar_delta_temp_c[i],
+                       snapshot->solar_dust_index_percent[i],
+                       snapshot->solar_panel_power_w[i]);
             }
         } else {
             printf("%-22s: --\n", solar_label_for_sequence((uint8_t)(i + 1)));
@@ -374,8 +332,17 @@ void app_main(void)
             }
         }
 
-        print_charger_nrf_data();
-        print_solar_nrf_data();
+        // 1. One synchronized snapshot captures all packet data at this instant
+        nrf24_receiver_snapshot_t master_snapshot;
+        esp_err_t nrf_snap_ret = nrf24_receiver_get_snapshot(&master_snapshot);
+
+        if (nrf_snap_ret == ESP_OK) {
+            print_charger_nrf_data(&master_snapshot);
+            print_solar_nrf_data(&master_snapshot);
+        } else {
+            printf("\n[ERROR] NRF24 Master Snapshot failed: %s\n", esp_err_to_name(nrf_snap_ret));
+            memset(&master_snapshot, 0, sizeof(master_snapshot));
+        }
 
         printf("\n================ INVERTER DATA =======================\n");
         bool has_charger_power = false;
@@ -383,21 +350,24 @@ void app_main(void)
         float charger_power_w = 0.0f;
         float solar_power_w = 0.0f;
 
-        if (nrf24_receiver_get_snapshot(&s_inverter_snapshot) == ESP_OK) {
-            has_charger_power = snapshot_float_for_sequence(&s_inverter_snapshot, 7, &charger_power_w);
-            has_solar_power = s_inverter_snapshot.has_solar_pv;
-            solar_power_w = has_solar_power ? s_inverter_snapshot.solar_p_out_w : 0.0f;
+        if (nrf_snap_ret == ESP_OK) {
+            has_charger_power = snapshot_float_for_sequence(&master_snapshot, 7, &charger_power_w);
+            has_solar_power = master_snapshot.has_solar_pv;
+            solar_power_w = has_solar_power ? master_snapshot.solar_p_out_w : 0.0f;
         }
 
         float battery_power_w = (has_bess_current && has_bess_voltage)
                                     ? bess_current_a * bess_battery_voltage_v
                                     : 0.0f;
+                                    
         inverter_loss_result_t inverter_loss =
             inverter_loss_calculate(bess_current_a,
                                     has_charger_power,
                                     charger_power_w,
                                     has_solar_power,
                                     solar_power_w);
+                                    
+        // 2. REVERTED back to your correct 4-parameter implementation! 
         inverter_thermal_result_t inverter_thermal =
             inverter_thermal_model_update(inverter_loss.valid ? inverter_loss.p_loss_w : 0.0f,
                                           has_bess_sht30 ? bess_sht30_temperature_c : 0.0f,
