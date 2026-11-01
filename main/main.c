@@ -189,7 +189,7 @@ void app_main(void)
     printf(" BESS LOCAL SENSORS + CHARGER/SOLAR NRF RX\n");
     printf("========================================\n");
     printf("NRF24 RX: CE GPIO45, CSN GPIO48, SCK GPIO39, MOSI GPIO40, MISO GPIO41\n");
-    printf("NRF24: CH=76, 250kbps, reduced PA, shared address, no ACK, fixed 32-byte payload, SPI=500kHz\n");
+    printf("NRF24: CH=83, 250kbps, reduced PA, shared address, no ACK, fixed 32-byte payload, SPI=500kHz\n");
     printf("Keep current sensor at NO LOAD during startup zero calibration.\n\n");
 
     esp_err_t current_ret = current_sensor_init();

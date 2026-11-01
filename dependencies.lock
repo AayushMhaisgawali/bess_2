@@ -39,6 +39,32 @@ dependencies:
     - esp32s2
     - esp32s3
     version: 2.1.1
+  esp-idf-lib/mcp23x17:
+    component_hash: 1bfb72285ef6c9962968816cadd0434f6b27aa36be5868bf612e2a7d69653cca
+    dependencies:
+    - name: esp-idf-lib/esp_idf_lib_helpers
+      registry_url: https://components.espressif.com
+      require: private
+      version: '*'
+    - name: esp-idf-lib/i2cdev
+      registry_url: https://components.espressif.com
+      require: private
+      version: '*'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    targets:
+    - esp32
+    - esp32c2
+    - esp32c3
+    - esp32c5
+    - esp32c6
+    - esp32c61
+    - esp32h2
+    - esp32p4
+    - esp32s2
+    - esp32s3
+    version: 1.2.0
   esp-idf-lib/sht3x:
     component_hash: f4f036c61678e78baf3ba6eeeb152de852cd1f34a4afcef664629ef60cb9a689
     dependencies:
@@ -108,11 +134,12 @@ dependencies:
     version: 5.5.2
 direct_dependencies:
 - esp-idf-lib/i2cdev
+- esp-idf-lib/mcp23x17
 - esp-idf-lib/sht3x
 - espressif/ds18b20
 - espressif/esp-dsp
 - espressif/onewire_bus
 - idf
-manifest_hash: 353ec991a03bbc0f68bb79855f41d5ad7e3ac9173b2864952c4d0ec296c16872
+manifest_hash: daa3f3b0fa6a27a0b415c8f158e1725c5331cfb0d12627e2000878825097b8e1
 target: esp32s3
 version: 2.0.0

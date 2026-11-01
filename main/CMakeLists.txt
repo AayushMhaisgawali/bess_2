@@ -14,4 +14,10 @@ idf_component_register(
         "inverter_thermal_model.c"
     INCLUDE_DIRS
         "."
+    REQUIRES
+        esp_adc
+        esp_driver_gpio
+        esp_driver_i2s
+        esp_driver_spi
+        mcp23x17
 )
