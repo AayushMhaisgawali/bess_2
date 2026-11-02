@@ -36,6 +36,9 @@ esp_err_t TCRT5000_init(void)
         return ret;
     }
 
+    s_tcrt_expander.cfg.sda_pullup_en = 1;
+    s_tcrt_expander.cfg.scl_pullup_en = 1;
+
     // Configure GPA0-GPA7 as inputs for the eight TCRT5000 digital outputs.
     ret = mcp23x17_port_set_mode(&s_tcrt_expander, MCP_ALL_INPUT_MASK);
     if (ret != ESP_OK) {

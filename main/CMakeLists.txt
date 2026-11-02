@@ -9,7 +9,7 @@ idf_component_register(
         "sht30_sensor.c"
         "adc_shared.c"
         "voltage_sensor.c"
-        "nrf24_receiver.c"
+        "lora_receiver.c"
         "inverter_loss.c"
         "inverter_thermal_model.c"
     INCLUDE_DIRS
@@ -19,5 +19,6 @@ idf_component_register(
         esp_driver_gpio
         esp_driver_i2s
         esp_driver_spi
+        esp_driver_uart
         mcp23x17
 )

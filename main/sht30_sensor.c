@@ -19,6 +19,10 @@ esp_err_t sht30_sensor_init(const sht30_sensor_config_t *config)
     i2cdev_init();
 
     s_sht30_dev = (sht3x_t){ 0 };
+    // Use the ESP32-S3's weak internal pull-ups as a fallback; external
+    // pull-ups on the SHT30 breakout are still recommended for a robust bus.
+    s_sht30_dev.i2c_dev.cfg.sda_pullup_en = 1;
+    s_sht30_dev.i2c_dev.cfg.scl_pullup_en = 1;
 
     ESP_RETURN_ON_ERROR(
         sht3x_init_desc(
