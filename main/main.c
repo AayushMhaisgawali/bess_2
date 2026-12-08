@@ -6,6 +6,9 @@
 #include <string.h>
 
 #include "current_sensor.h"
+#include "driver/gpio.h"
+#include "driver/rmt_tx.h"
+#include "driver/rmt_encoder.h"
 #include "driver/uart.h"
 #include "ds18b20_sensor.h"
 #include "esp_err.h"
@@ -36,6 +39,38 @@
 #define API_UART_LINE_CAPACITY 4096
 
 static char s_api_uart_line[API_UART_LINE_CAPACITY];
+
+static void neopixel_force_off(void)
+{
+    rmt_tx_channel_config_t channel_config = {
+        .gpio_num = GPIO_NUM_48,
+        .clk_src = RMT_CLK_SRC_DEFAULT,
+        .resolution_hz = 10000000,
+        .mem_block_symbols = 48,
+        .trans_queue_depth = 1,
+    };
+    rmt_channel_handle_t channel = NULL;
+    rmt_encoder_handle_t encoder = NULL;
+    if (rmt_new_tx_channel(&channel_config, &channel) != ESP_OK) return;
+    rmt_bytes_encoder_config_t encoder_config = {
+        .bit0 = {.duration0 = 4, .level0 = 1, .duration1 = 9, .level1 = 0},
+        .bit1 = {.duration0 = 8, .level0 = 1, .duration1 = 5, .level1 = 0},
+        .flags.msb_first = 1,
+    };
+    if (rmt_new_bytes_encoder(&encoder_config, &encoder) == ESP_OK &&
+        rmt_enable(channel) == ESP_OK) {
+        const uint8_t off_rgb[3] = {0, 0, 0};
+        rmt_transmit_config_t tx_config = {.loop_count = 0};
+        if (rmt_transmit(channel, encoder, off_rgb, sizeof(off_rgb), &tx_config) == ESP_OK) {
+            rmt_tx_wait_all_done(channel, 100);
+        }
+        rmt_disable(channel);
+    }
+    if (encoder) rmt_del_encoder(encoder);
+    rmt_del_channel(channel);
+    gpio_set_direction(GPIO_NUM_48, GPIO_MODE_OUTPUT);
+    gpio_set_level(GPIO_NUM_48, 0);
+}
 
 static const char *charger_label_for_sequence(uint8_t sequence)
 {
@@ -338,11 +373,13 @@ static void send_api_telemetry(bool uart_ready,
 
 void app_main(void)
 {
+    neopixel_force_off();
+
     printf("\n========================================\n");
     printf(" BESS LOCAL SENSORS + CHARGER/SOLAR LORA RX\n");
     printf("========================================\n");
-    printf("LoRa RA-02: NSS GPIO48, RST GPIO45, DIO0 GPIO7, SCK GPIO39, MOSI GPIO40, MISO GPIO41\n");
-    printf("LoRa: 433.92MHz, SF10/BW125/CR4-8, unchanged 32-byte telemetry payload\n");
+    printf("LoRa RA-02: NSS GPIO6, RST GPIO45, DIO0 GPIO7, SCK GPIO39, MOSI GPIO40, MISO GPIO41\n");
+    printf("LoRa: 433.92MHz, SF11/BW125/CR4-8, unchanged telemetry payload\n");
     printf("Keep current sensor at NO LOAD during startup zero calibration.\n\n");
 
     esp_err_t current_ret = current_sensor_init();

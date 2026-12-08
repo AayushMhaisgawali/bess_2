@@ -14,15 +14,15 @@
 #define LORA_SCK_GPIO 39
 #define LORA_MOSI_GPIO 40
 #define LORA_MISO_GPIO 41
-#define LORA_NSS_GPIO 48
+#define LORA_NSS_GPIO 6
 #define LORA_RESET_GPIO 45
 #define LORA_DIO0_GPIO 7
 #define LORA_SPI_CLOCK_HZ (5 * 1000 * 1000)
 #define LORA_PACKET_MAX_LEN 255
 #define LORA_FREQUENCY_HZ 433920000UL
 #define LORA_MODEM_CONFIG_1 0x78 /* 125 kHz, CR 4/8, explicit header */
-#define LORA_MODEM_CONFIG_2 0xA4 /* SF10 and payload CRC */
-#define LORA_MODEM_CONFIG_3 0x04 /* AGC; low data-rate optimization disabled */
+#define LORA_MODEM_CONFIG_2 0xB4 /* SF11 and payload CRC */
+#define LORA_MODEM_CONFIG_3 0x0C /* AGC and low data-rate optimization enabled */
 #define CHARGER_OFFLINE_TIMEOUT_US (60000LL * 1000LL)
 #define SOLAR_OFFLINE_TIMEOUT_US (10000LL * 1000LL)
 
@@ -404,7 +404,7 @@ esp_err_t lora_receiver_init(void)
     }
 
     s_radio_ready = true;
-    ESP_LOGI(TAG, "Listening at %lu Hz, SF10/BW125/CR4-8, SPI=%uHz",
+    ESP_LOGI(TAG, "Listening at %lu Hz, SF11/BW125/CR4-8, SPI=%uHz",
              (unsigned long)LORA_FREQUENCY_HZ, LORA_SPI_CLOCK_HZ);
     return ESP_OK;
 }
